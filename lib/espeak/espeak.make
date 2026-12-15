@@ -1,5 +1,9 @@
 ifeq ($(ESPEAK),1)
 
+ifeq ($(MODELNAME),agptekrocker)
+include $(ROOTDIR)/lib/doubletalk/doubletalk.make
+else
+
 ifeq ($(ESPEAK_EXPERIMENTAL),1)
 $(warning Experimental Talkbox/Mespeak target $(MODELNAME), at your own risk / Cel eksperymentalny, na wlasna odpowiedzialnosc. Report results: https://github.com/Pates2004/rockbox-accessible/issues)
 endif
@@ -79,5 +83,7 @@ $(ESPEAK_BUILD)/%.o: $(ESPEAK_DIR)/%.cpp $(ESPEAK_DIR)/espeak.make
 	$(SILENT)$(CXX) $(ESPEAK_HOST_FLAGS) $(ESPEAK_CXXFLAGS) -MMD -MP -c $< -o $@
 
 -include $(ESPEAK_OBJECTS:.o=.d)
+
+endif # MODELNAME == agptekrocker
 
 endif
