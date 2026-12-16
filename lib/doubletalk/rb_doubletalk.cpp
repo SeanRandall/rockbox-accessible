@@ -198,7 +198,7 @@ int rb_espeak_synth_character(unsigned int character, const char *language,
                     int range, int wordgap,
                     rb_espeak_callback callback, void *user)
 {
-    char text[8] = {};
+    char text[16] = {};
     if (character < 0x80)
         text[0] = (char)character;
     else

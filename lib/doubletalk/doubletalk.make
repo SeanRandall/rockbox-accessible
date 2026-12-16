@@ -9,11 +9,14 @@ CXX := $(patsubst %gcc,%g++,$(CC))
 DOUBLETALK_FLAGS := $(filter-out -std=% -Wstrict-prototypes -Wmissing-prototypes -Wno-pointer-sign -Wno-override-init,$(GCCOPTS)) \
     -std=gnu++2a -O3 -DNDEBUG -ffunction-sections -fdata-sections \
     -fno-unwind-tables -fno-asynchronous-unwind-tables \
-    -I$(DOUBLETALK_DIR) -I$(DOUBLETALK_SOURCE) -I$(DOUBLETALK_SOURCE)/shim \
+    -I$(DOUBLETALK_DIR) -I$(ROOTDIR)/lib/espeak \
+    -I$(DOUBLETALK_SOURCE) -I$(DOUBLETALK_SOURCE)/shim \
     -I$(DOUBLETALK_SOURCE)/mame
 
 CORE_LIBS += $(DOUBLETALK_LIB)
-CORE_LDOPTS += -lstdc++ -lm
+# HiByOS does not provide the GNU C++ runtime.  Embed it in the Rockbox
+# executable while retaining the device's normal shared C/ALSA libraries.
+GLOBAL_LDOPTS += -Wl,-Bstatic -lstdc++ -Wl,-Bdynamic -lm -static-libgcc
 INCLUDES += -I$(ROOTDIR)/lib/espeak
 
 .PHONY: espeak doubletalk
