@@ -1788,7 +1788,14 @@ const struct settings_list settings[] = {
                   "accessibility shortcut curtain", NULL),
 #endif
 #endif
+#ifdef HAVE_DOUBLETALK
+    /* A Rocker owner installing this dedicated build may not be able to
+       navigate an initially silent settings menu. The ordinary Talkbox builds
+       retain their opt-in default. */
+    OFFON_SETTING(F_TEMPVAR, tts_enabled, LANG_TTS_ENABLED, true,
+#else
     OFFON_SETTING(F_TEMPVAR, tts_enabled, LANG_TTS_ENABLED, false,
+#endif
                   "tts enabled", NULL),
     INT_SETTING(0, tts_rate, LANG_TTS_RATE, 175, "tts rate",
                 UNIT_INT, 80, 1350, 1, tts_format_rate, tts_rate_talk_id, NULL),

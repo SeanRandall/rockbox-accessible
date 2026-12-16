@@ -1,128 +1,110 @@
-# Rockbox Accessible / Talkbox
+# DoubleTalk Rockbox for the AGPTEK Rocker
 
-[Polski](docs/BUILD-ACCESSIBLE-PL.md) · [Build instructions](docs/BUILD-ACCESSIBLE.md)
+This is Sean Randall's experimental, speech-first Rockbox build for the
+**AGPTEK Rocker / Benjie T6**. It speaks Rockbox menus and text through an
+in-process DoubleTalk synthesizer, without requiring prerecorded talk clips.
 
-For the player rather than SDL, use the detailed English
-[native HiBy R1 build guide](docs/BUILD-ACCESSIBLE-NATIVE.md). It distinguishes
-application compilation from release packaging and includes offline preparation
-of the required SDK license/provenance inputs.
+The ready-to-copy Rocker package does not contain proprietary speech data. It
+is intended for Rocker owners who already possess a legal 512 KiB
+`doubletalkpc.bin`. Other players will be considered as suitable hardware
+becomes available.
 
-An experimental Rockbox development fork with in-process speech and accessibility
-work. It is not an official Rockbox release. Talkbox is the accessibility layer;
-the shared speech engine is the supplied **Mespeak r49 delivery**, based on
-eSpeak 1.44.05. Its exact core, voice data and dictionary sources are included
-in [lib/espeak/supplied](lib/espeak/README.md) for all target builders. Existing
-Sansa/HiBy binary releases remain unchanged by this source update.
+- [Download the Rocker package](prebuilt/agptekrocker/rockbox-doubletalk.zip)
+- [Verify its SHA-256 checksum](prebuilt/agptekrocker/SHA256SUMS)
+- [Read the DoubleTalk technical and build notes](lib/doubletalk/README.md)
 
-An optional [DoubleTalk backend](lib/doubletalk/README.md) is also available
-for the AGPTEK Rocker and experimental native H2/F20 builds. Its BSD-licensed
-emulator source is included, but its proprietary 512 KiB ROM is not. Builders
-must provide their own legally obtained ROM on the player; no ROM is embedded
-in firmware or distributed by this project.
+## What is installed where?
 
-### Trying DoubleTalk on an AGPTEK Rocker
+The installation has three separate parts:
 
-Rocker owners who already have Rockbox working and possess their own
-`doubletalkpc.bin` do not need to compile the project. Download the experimental
-[Rocker DoubleTalk ZIP](prebuilt/agptekrocker/rockbox-doubletalk.zip), extract
-it to the root of the Rocker's microSD card, then copy the ROM to:
+1. The **official Rockbox bootloader** is installed into the player using the
+   official Rockbox procedure. It starts before either the original interface
+   or Rockbox. This repository does not replace or distribute it.
+2. This project's **`.rockbox` directory** lives on the microSD card and
+   contains the Rockbox application, Talkbox accessibility interface and
+   DoubleTalk emulator. Updating this directory does not reflash the player.
+3. Your **DoubleTalk ROM** also lives on the card. It is not included here and
+   must not be shared without permission from its copyright holder.
 
-```text
-.rockbox/doubletalk/doubletalkpc.bin
-```
+In short: **official Rockbox bootloader, then this ZIP, then your own ROM**.
 
-The ROM must be exactly 524,288 bytes. It is not contained in the ZIP. Safely
-eject the card and restart the player. If the ROM cannot be read, Talkbox will
-report that speech synthesis is unavailable.
+## Install when Rockbox already works
 
-This package replaces Rockbox application files but does not install or change
-a bootloader. It is only for an AGPTEK Rocker that already boots Rockbox; never
-install it on another player. Back up the existing `.rockbox` directory first
-so it can be restored if the experimental build does not start. See the
-[DoubleTalk backend notes](lib/doubletalk/README.md) for rebuilding and current
-hardware status.
+1. Back up the existing `.rockbox` directory on the microSD card.
+2. Download and extract
+   [`rockbox-doubletalk.zip`](prebuilt/agptekrocker/rockbox-doubletalk.zip) at
+   the **root of the card**, allowing it to replace existing `.rockbox` files.
+   Do not accidentally create `.rockbox/.rockbox`.
+3. Create `.rockbox/doubletalk` and place your ROM at:
 
-An **RG35XX H hosted application** is being added, with physical controls and
-OS-managed connectivity, audio, battery, brightness and mounted media. It is an
-experimental application port; physical console validation remains required.
+   ```text
+   .rockbox/doubletalk/doubletalkpc.bin
+   ```
 
-## Scope
+4. Confirm that `doubletalkpc.bin` is exactly **524,288 bytes**.
+5. Safely eject the card, return it to the Rocker and restart. Select Rockbox
+   from the initial boot menu if prompted.
 
-- Shared spoken lists, file names, settings, errors and several plugins;
-  prerecorded voice-file preferences do not disable Talkbox.
-- Configurable speech, Sonic-assisted high rates, music ducking, text navigation
-  and text bookmarks integrated with existing audio-bookmark lists.
-- Optional touch exploration/gestures, accessible typing, screen curtain,
-  physical-button mappings and grouped accessibility toggles.
-- HiBy R1-specific audio, power, connectivity and experimental Bluetooth work.
+On a fresh configuration, this dedicated build enables synthesized speech by
+default. Existing Rockbox settings are respected. If the ROM is missing,
+unreadable or the wrong size, the player reports that speech synthesis is
+unavailable.
 
-The shared core is intended for reuse. **Every existing Rockbox player target
-may opt into an experimental Talkbox/eSpeak build.** Sansa Clip+, Clip Zip and
-HiBy R1 are the software-validation reference players; that does not certify
-physical hardware or every feature. Their regular integrated builds require
-only `--integrated-espeak`. Other targets, including their SDL simulators,
-also require **`--allow-experimental-espeak`** as explicit confirmation.
-Configure stops with a warning and confirmation instructions when it is missing;
-confirmed experimental builds retain a build-time warning. Compilation, speech,
-audio, buttons or touch may fail: test at your own risk. Bootloaders and auxiliary
-tools remain excluded. Please report both working targets and failures through
-an [issue](https://github.com/Pates2004/rockbox-accessible/issues), or contribute
-a [pull request](https://github.com/Pates2004/rockbox-accessible/pulls).
-Other players may still need platform and memory work. Raw custom plugin screens
-are not universally accessible. See [target boundaries](docs/ESPEAK-TARGETS.md) and
-[plugin coverage](docs/ESPEAK-PLUGINS.md).
+## Install when the Rocker has only its original firmware
 
-## Development status
+Use Rockbox's official
+[AGPTEK Rocker installation page](https://www.rockbox.org/wiki/AgptekRocker#Installation_of_the_hosted_port).
+Rockbox currently describes the hosted Rocker port as stable for everyday use
+and says that **Rockbox Utility fully supports it**.
 
-Structured-book work includes a shared position/navigation core and a bounded
-ZIP member reader for stored and DEFLATE-compressed content.
-See the [book-reader foundation](docs/BOOK-READER-FOUNDATION.md)
-([Polski](docs/BOOK-READER-FOUNDATION-PL.md)) for its implemented scope and
-remaining adapters. DAISY/EPUB/PDF opening is not available yet. PDF OCR is
-deferred; visual page/image display is planned.
+The simplest route is:
 
-This branch contains work in progress, not a new accepted binary release.
-Bluetooth monitor framing, connection-intent races, reconnect integration and
-full native/Windows regression gates are being reviewed. A successful build or
-mock test is not physical Bluetooth, RF power, battery-life, touchscreen or NVDA
-acceptance. Wi-Fi streaming/NAS, podcast services and accessible GBA/Lua support
-are not implemented by this fork.
+1. Follow that official page or Rockbox Utility to install the Rocker
+   bootloader. Do not use a firmware or bootloader intended for another model.
+2. When the official procedure asks for the ordinary Rockbox build, use this
+   project's ZIP instead. Alternatively, complete the official installation,
+   prove that ordinary Rockbox boots, and then replace `.rockbox` using the
+   preceding instructions.
+3. Add your own DoubleTalk ROM at the path shown above.
 
-New builds default to English with Talkbox and touch exploration disabled.
-The accessibility shortcut remains enabled; fresh R1 mappings use triple Power.
-The optional [Polish profile](docs/profiles/Accessible-Polish.cfg) enables speech
-and supported touch exploration. See [release profiles](docs/RELEASE-PROFILES.md)
-([Polski](docs/RELEASE-PROFILES-PL.md)). Existing saved settings are preserved.
-Do not install a Windows EXE on a player. Do not flash firmware from
-another HiBy model or assume a newly compiled application replaces a bootloader.
+For manual installation, the official page also provides a pre-patched
+`update.upt` based on Rocker firmware 20171101. Follow Rockbox's instructions,
+including its filename, card-root and firmware-update requirements; those are
+bootloader installation steps and are intentionally not duplicated or bundled
+here. Keep recovery material, charge the player, and do not interrupt a
+firmware update.
 
-## Build and contribute
+## Current scope
 
-Use the [English](docs/BUILD-ACCESSIBLE.md) or
-[Polish](docs/BUILD-ACCESSIBLE-PL.md) instructions, including exact eSpeak data
-preparation. The detailed [contributor guide](docs/CONTRIBUTING-ACCESSIBLE.md)
-explains development, validation, issue reports and pull requests in English.
-Sources, tests and public documentation are included; local builds,
-settings, diagnostic captures, firmware installers and private project notes
-are intentionally excluded. There is no automatic hardware installer here.
+- AGPTEK Rocker package: built and linked, with the ROM deliberately omitted.
+- Spoken menus, file names, settings, errors and supported text interfaces use
+  the inherited Talkbox accessibility layer.
+- DoubleTalk rate, pitch, volume and voice selections use the integrated
+  emulator backend.
+- H2/F20 native support is future work: the current native Rockbox toolchain
+  does not yet provide the C++ runtime needed by this emulator.
+- This is an experimental build. Keep a known-working `.rockbox` backup.
 
-A reviewed subset of Polish-only corrections (47 existing message IDs) is
-maintained separately on the `polish-translation-fixes` branch so it can be
-reviewed independently of TTS. Later feature-specific labels remain with their
-corresponding development changes.
-Official Rockbox submission remains a separate Gerrit process; publishing this
-fork does not imply upstream acceptance.
+## Building from source
 
-Preserve the component license notices. Rockbox files generally specify
-GPL-2.0-or-later; eSpeak specifies GPL-3.0-or-later. Integrated eSpeak binaries
-must respect the GPLv3 requirements and all bundled component notices, including
-corresponding source. See [Rockbox license](docs/COPYING),
-[eSpeak license](lib/espeak/License.txt), and
-[engine provenance and integration](lib/espeak/README.md). Other components retain
-their own licenses; this repository does not relicense them.
+The source contains the BSD-licensed emulator but not `doubletalkpc.bin`. See
+[`lib/doubletalk/README.md`](lib/doubletalk/README.md) for the toolchain,
+configuration command, ROM boundary and validation status. The prebuilt ZIP is
+provided so existing Rocker owners do not need to reproduce that toolchain.
 
-Newly authored Talkbox, accessibility, Bluetooth-policy/platform integration,
-build-helper and regression-test contributions are provided under
-GPL-2.0-or-later. This grant does not replace the licenses of imported code,
-manuals, data or firmware. In particular, inherited Marvell firmware blobs retain
-their separate binary-redistribution license, not a GPL source-code grant.
+## Project ancestry and licensing
+
+This project builds upon Pates2004's
+[Rockbox Accessible / Talkbox](https://github.com/Pates2004/rockbox-accessible)
+and [Rockbox](https://www.rockbox.org/). Talkbox is the accessibility interface;
+DoubleTalk is the synthesizer backend added here. Upstream history and its
+developer documentation remain in this repository.
+
+Rockbox files generally specify GPL-2.0-or-later. Inherited eSpeak components
+retain their GPL-3.0-or-later licensing. The portable DoubleTalk emulator is
+under the three-clause BSD license in [`lib/doubletalk/LICENSE`](lib/doubletalk/LICENSE).
+The proprietary DoubleTalk ROM is neither relicensed nor distributed by this
+project. Other inherited components retain their own notices.
+
+This fork is not an official Rockbox release and does not imply endorsement by
+Rockbox, Pates2004, DoubleTalk's copyright holder or AGPTEK.

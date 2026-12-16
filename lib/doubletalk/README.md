@@ -32,6 +32,11 @@ Back up `.rockbox`, extract the ZIP at the root of the microSD card, add the ROM
 at the path above, safely eject, and restart. The ZIP contains no ROM and no
 bootloader. Do not use it on another player.
 
+If Rockbox is not already installed, first use Rockbox's official
+[Rocker installation procedure](https://www.rockbox.org/wiki/AgptekRocker#Installation_of_the_hosted_port).
+Its bootloader is separate from this card package. Once the official bootloader
+works, this ZIP replaces the ordinary `.rockbox` files on the card.
+
 ### Building from source
 
 The backend currently targets the hosted AGPTEK Rocker port and the native
