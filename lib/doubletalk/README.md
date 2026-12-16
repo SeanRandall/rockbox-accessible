@@ -24,6 +24,16 @@ permission to redistribute it.
 
 ## Configure
 
+### Prebuilt AGPTEK Rocker package
+
+Rocker owners with an existing working Rockbox installation can use the
+[prebuilt experimental ZIP](../../prebuilt/agptekrocker/rockbox-doubletalk.zip).
+Back up `.rockbox`, extract the ZIP at the root of the microSD card, add the ROM
+at the path above, safely eject, and restart. The ZIP contains no ROM and no
+bootloader. Do not use it on another player.
+
+### Building from source
+
 The backend currently targets the hosted AGPTEK Rocker port and the native
 HiBy-family `erosqnative` port used by the H2/F20.  It is selected explicitly:
 

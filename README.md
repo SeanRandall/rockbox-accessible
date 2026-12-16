@@ -20,6 +20,28 @@ emulator source is included, but its proprietary 512 KiB ROM is not. Builders
 must provide their own legally obtained ROM on the player; no ROM is embedded
 in firmware or distributed by this project.
 
+### Trying DoubleTalk on an AGPTEK Rocker
+
+Rocker owners who already have Rockbox working and possess their own
+`doubletalkpc.bin` do not need to compile the project. Download the experimental
+[Rocker DoubleTalk ZIP](prebuilt/agptekrocker/rockbox-doubletalk.zip), extract
+it to the root of the Rocker's microSD card, then copy the ROM to:
+
+```text
+.rockbox/doubletalk/doubletalkpc.bin
+```
+
+The ROM must be exactly 524,288 bytes. It is not contained in the ZIP. Safely
+eject the card and restart the player. If the ROM cannot be read, Talkbox will
+report that speech synthesis is unavailable.
+
+This package replaces Rockbox application files but does not install or change
+a bootloader. It is only for an AGPTEK Rocker that already boots Rockbox; never
+install it on another player. Back up the existing `.rockbox` directory first
+so it can be restored if the experimental build does not start. See the
+[DoubleTalk backend notes](lib/doubletalk/README.md) for rebuilding and current
+hardware status.
+
 An **RG35XX H hosted application** is being added, with physical controls and
 OS-managed connectivity, audio, battery, brightness and mounted media. It is an
 experimental application port; physical console validation remains required.
