@@ -14,6 +14,12 @@ eSpeak 1.44.05. Its exact core, voice data and dictionary sources are included
 in [lib/espeak/supplied](lib/espeak/README.md) for all target builders. Existing
 Sansa/HiBy binary releases remain unchanged by this source update.
 
+An optional [DoubleTalk backend](lib/doubletalk/README.md) is also available
+for the AGPTEK Rocker and experimental native H2/F20 builds. Its BSD-licensed
+emulator source is included, but its proprietary 512 KiB ROM is not. Builders
+must provide their own legally obtained ROM on the player; no ROM is embedded
+in firmware or distributed by this project.
+
 An **RG35XX H hosted application** is being added, with physical controls and
 OS-managed connectivity, audio, battery, brightness and mounted media. It is an
 experimental application port; physical console validation remains required.

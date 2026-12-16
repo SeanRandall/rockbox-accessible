@@ -340,3 +340,6 @@ __pycache__
 
 # /utils/time-sync/
 /utils/time-sync/time-sync
+
+# Proprietary DoubleTalk ROM; users must supply this separately.
+doubletalkpc.bin

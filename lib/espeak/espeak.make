@@ -1,6 +1,6 @@
 ifeq ($(ESPEAK),1)
 
-ifeq ($(MODELNAME),agptekrocker)
+ifeq ($(DOUBLETALK),1)
 include $(ROOTDIR)/lib/doubletalk/doubletalk.make
 else
 

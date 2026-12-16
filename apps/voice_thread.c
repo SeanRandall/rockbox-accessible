@@ -37,7 +37,7 @@
 #include "settings.h"
 
 /* Default number of PCM frames to queue - adjust as necessary per-target */
-#if defined(AGPTEK_ROCKER) && defined(HAVE_ESPEAK)
+#if defined(HAVE_DOUBLETALK)
 /* The DoubleTalk board emulator produces PCM in bursts.  Keep enough decoded
    audio to ride out those bursts instead of starting on the first frame and
    repeatedly starving the mixer. */

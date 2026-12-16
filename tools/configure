@@ -1538,6 +1538,7 @@ help() {
     --no-thumb        The opposite of --thumb (don't use thumb even for targets
                       where this is the default
     --integrated-espeak  Enable in-process Talkbox/Mespeak (other players experimental)
+    --integrated-doubletalk  Enable Talkbox/DoubleTalk (user-supplied ROM required)
     --allow-experimental-espeak  Acknowledge unvalidated Talkbox/Mespeak targets
     --sdl-threads     Force use of SDL threads. They have inferior performance,
                       but are better debuggable with GDB and valgrind
@@ -1580,6 +1581,7 @@ ARG_STACK_PROTECTOR=
 ARG_PLUGINS=
 ARG_ESPEAK=
 ARG_ESPEAK_EXPERIMENTAL=
+ARG_DOUBLETALK=
 err=
 for arg in "$@"; do
 	case "$arg" in
@@ -1598,6 +1600,7 @@ for arg in "$@"; do
 		--voice=*)    ARG_VOICE=`echo "$arg" | cut -d = -f 2`;;
 		--plugins=*)  ARG_PLUGINS=`echo "$arg" | cut -d = -f 2`;;
         --integrated-espeak) ARG_ESPEAK=1;;
+        --integrated-doubletalk) ARG_ESPEAK=1; ARG_DOUBLETALK=1;;
         --allow-experimental-espeak) ARG_ESPEAK_EXPERIMENTAL=1;;
 		--thumb)      ARG_ARM_THUMB=1;;
 		--no-thumb)   ARG_ARM_THUMB=0;;
@@ -4860,6 +4863,17 @@ EOF
     esac
     espeak_define="#define HAVE_ESPEAK 1
 #define TARGET_EXTRA_THREADS 1"
+    if [ "$ARG_DOUBLETALK" = "1" ]; then
+        case "$modelname" in
+            agptekrocker|erosqnative) ;;
+            *)
+                echo "DoubleTalk is currently supported only on AGPTEK Rocker and native Eros Q/H2/F20 builds." >&2
+                exit 1
+                ;;
+        esac
+        espeak_define="$espeak_define
+#define HAVE_DOUBLETALK 1"
+    fi
     # Native Sansas must still fit older installed loaders' 1 MiB payload.
     # Probe the compiler rather than assuming that every toolchain has -Oz.
     # Keep debug builds, hosted apps, simulators and ordinary builds unchanged.
@@ -5051,6 +5065,7 @@ cat > Makefile <<EOF
 
 export SELECTED_PLUGINS_SRC=${selected_src}
 export ESPEAK=${ARG_ESPEAK}
+export DOUBLETALK=${ARG_DOUBLETALK}
 export ESPEAK_EXPERIMENTAL=${espeak_experimental}
 export CROSS_COMPILE=${CROSS_COMPILE}
 export SELECTED_PLUGINS_SUBDIRS=${selected_subdirs}

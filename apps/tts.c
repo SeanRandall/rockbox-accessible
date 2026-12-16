@@ -73,7 +73,7 @@ static uint32_t voice_offsets[TTS_STRING_COUNT];
 static const char *last_error = "";
 static const char *last_warning = "";
 
-#ifndef SIMULATOR
+#if !defined(SIMULATOR) && !defined(HAVE_DOUBLETALK)
 static struct semaphore initialization_done;
 static int initialization_frequency;
 
@@ -516,10 +516,10 @@ bool tts_init(void)
         }
         int frequency = rb_espeak_init(path);
 #else
-#ifdef AGPTEK_ROCKER
-        /* DoubleTalk performs substantial C++ object construction.  Keep its
-           one-time initialization on Rockbox's main stack on this hosted
-           target; the normal synthesis worker still runs on tts_stack. */
+#ifdef HAVE_DOUBLETALK
+        /* DoubleTalk performs substantial C++ object construction. Keep its
+           one-time initialization on Rockbox's main stack; the normal
+           synthesis worker still runs on tts_stack. */
         int frequency = rb_espeak_init(ROCKBOX_DIR);
 #else
         semaphore_init(&initialization_done, 1, 0);
