@@ -55,6 +55,8 @@ static struct mutex tts_request_mutex;
 struct synthesis_context {
     uint32_t generation;
     const char *text;
+    bool fast_start;
+    bool playback_started;
 };
 static unsigned int queue_head;
 static unsigned int pending_count;
@@ -297,11 +299,17 @@ bool tts_request_cancelled(uint32_t expected)
 
 static int receive_audio(const short *samples, int count, void *context)
 {
-    uint32_t expected = ((struct synthesis_context *)context)->generation;
+    struct synthesis_context *request = context;
+    uint32_t expected = request->generation;
     if (tts_request_cancelled(expected))
         return 1;
     if (samples && count > 0 && !voice_play_pcm(samples, count, sample_rate, expected))
         return 1;
+    if (samples && count > 0 && request->fast_start && !request->playback_started)
+    {
+        voice_start_pcm();
+        request->playback_started = true;
+    }
     yield();
     return tts_request_cancelled(expected) ? 1 : 0;
 }
@@ -422,7 +430,9 @@ static void tts_worker(void)
                 --pending_count;
             }
             uint32_t expected = generation;
-            struct synthesis_context context = { expected, text };
+            struct synthesis_context context = {
+                expected, text, strlen(text) <= 80, false
+            };
             if (tracked)
                 read_state = TTS_READ_SYNTHESIZING;
             synthesizing = true;
@@ -459,6 +469,10 @@ static void tts_worker(void)
                     global_settings.tts_volume, global_settings.tts_range,
                     global_settings.tts_wordgap, global_settings.tts_punctuation,
                     receive_audio, tracked ? receive_position : NULL, &context);
+            /* A short announcement may finish before the normal PCM
+               prebuffer threshold.  Release whatever has accumulated once
+               synthesis is complete. */
+            voice_start_pcm();
 #ifndef SIMULATOR
             cpu_boost(false);
 #endif
@@ -502,6 +516,12 @@ bool tts_init(void)
         }
         int frequency = rb_espeak_init(path);
 #else
+#ifdef AGPTEK_ROCKER
+        /* DoubleTalk performs substantial C++ object construction.  Keep its
+           one-time initialization on Rockbox's main stack on this hosted
+           target; the normal synthesis worker still runs on tts_stack. */
+        int frequency = rb_espeak_init(ROCKBOX_DIR);
+#else
         semaphore_init(&initialization_done, 1, 0);
         unsigned int initializer = create_thread(initialize_native_engine,
             tts_stack, sizeof(tts_stack), 0, "espeak init"
@@ -514,6 +534,7 @@ bool tts_init(void)
         semaphore_wait(&initialization_done, TIMEOUT_BLOCK);
         thread_wait(initializer);
         int frequency = initialization_frequency;
+#endif
 #endif
         if (frequency <= 0)
         {

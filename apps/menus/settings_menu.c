@@ -797,12 +797,13 @@ MENUITEM_FUNCTION(tts_language_item, MENU_FUNC_CHECK_RETVAL, ID2P(LANG_TTS_LANGU
                   tts_select_language, NULL, Icon_Language);
 MENUITEM_FUNCTION(tts_variant_item, MENU_FUNC_CHECK_RETVAL, ID2P(LANG_TTS_VARIANT),
                   tts_select_variant, NULL, Icon_Voice);
-MAKE_MENU(tts_settings_menu, ID2P(LANG_TTS), 0, Icon_Voice,
-          &tts_language_item, &tts_variant_item,
-          &tts_rate_item, &tts_rate_scale_item, &tts_pitch_item, &tts_volume_item,
-          &tts_range_item, &tts_wordgap_item, &tts_punctuation_item);
-MENUITEM_SETTING(list_boundary_feedback_item, &global_settings.list_boundary_feedback, NULL);
 MENUITEM_SETTING(tts_announce_position_item, &global_settings.tts_announce_position, NULL);
+MAKE_MENU(tts_settings_menu, ID2P(LANG_TTS), 0, Icon_Voice,
+          &tts_enabled_item, &tts_language_item, &tts_variant_item,
+          &tts_rate_item, &tts_rate_scale_item, &tts_pitch_item, &tts_volume_item,
+          &tts_range_item, &tts_wordgap_item, &tts_punctuation_item,
+          &tts_announce_position_item);
+MENUITEM_SETTING(list_boundary_feedback_item, &global_settings.list_boundary_feedback, NULL);
 MENUITEM_SETTING(tts_announce_dynamic_item, &global_settings.tts_announce_dynamic, NULL);
 MENUITEM_SETTING(accessibility_shortcut_enabled_item, &global_settings.accessibility_shortcut_enabled, NULL);
 MENUITEM_SETTING(accessibility_shortcut_espeak_item, &global_settings.accessibility_shortcut_espeak, NULL);
@@ -1018,6 +1019,7 @@ MENUITEM_FUNCTION_W_PARAM(browse_langs, 0, ID2P(LANG_LANGUAGE),
 
 MAKE_MENU(settings_menu_item, ID2P(LANG_GENERAL_SETTINGS), 0,
           Icon_General_settings_menu,
+          &tts_settings_menu,
           &wps_settings,
           &playlist_settings, &file_menu,
 #ifdef HAVE_TAGCACHE

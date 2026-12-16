@@ -37,7 +37,16 @@
 #include "settings.h"
 
 /* Default number of PCM frames to queue - adjust as necessary per-target */
+#if defined(AGPTEK_ROCKER) && defined(HAVE_ESPEAK)
+/* The DoubleTalk board emulator produces PCM in bursts.  Keep enough decoded
+   audio to ride out those bursts instead of starting on the first frame and
+   repeatedly starving the mixer. */
+#define VOICE_FRAMES 192
+#define VOICE_PCM_PREBUFFER_FRAMES 64
+#else
 #define VOICE_FRAMES 4
+#define VOICE_PCM_PREBUFFER_FRAMES 1
+#endif
 
 /* Define any of these as "1" and uncomment the LOGF_ENABLE line to log
    regular and/or timeout messages */
@@ -279,7 +288,7 @@ static void voice_pcm_callback(const void **start, size_t *size)
 }
 
 /* Start playback of voice channel if not already playing */
-static void voice_start_playback(void)
+static void voice_start_playback(bool force)
 {
 #ifdef HAVE_ESPEAK
     if (voice_pcm_paused)
@@ -287,6 +296,9 @@ static void voice_start_playback(void)
 #endif
     if (mixer_channel_status(PCM_MIXER_CHAN_VOICE) != CHANNEL_STOPPED ||
         voice_unplayed_frames() == 0)
+        return;
+
+    if (!force && voice_unplayed_frames() < VOICE_PCM_PREBUFFER_FRAMES)
         return;
 
     struct voice_pcm_frame *frame =
@@ -311,11 +323,20 @@ static int16_t * voice_buf_get(void)
     if (voice_unplayed_frames() >= VOICE_FRAMES)
     {
         /* Full */
-        voice_start_playback();
+        voice_start_playback(true);
         return NULL;
     }
 
     return voice_buf->frames[voice_buf->frame_in % VOICE_FRAMES].pcm;
+}
+
+void voice_start_pcm(void)
+{
+    if (!voice_buf)
+        return;
+    pcm_play_lock();
+    voice_start_playback(true);
+    pcm_play_unlock();
 }
 
 /* Commit a frame returned by voice_buf_get and set the actual size */
@@ -381,7 +402,7 @@ void voice_pause_pcm(bool paused)
     voice_pcm_paused = paused;
     mixer_channel_play_pause(PCM_MIXER_CHAN_VOICE, !paused);
     if (!paused)
-        voice_start_playback();
+        voice_start_playback(false);
     pcm_play_unlock();
     bool audible = voice_playing && !paused;
     send_event(VOICE_EVENT_IS_PLAYING, &audible);
@@ -587,7 +608,7 @@ static bool voice_process_pcm(struct voice_thread_data *td,
 
         pcm_play_lock();
         voice_buf_commit(dst.remcount);
-        voice_start_playback();
+        voice_start_playback(false);
         pcm_play_unlock();
 
         if (remaining == 0 && td->src.remcount == 0 && dst.bufcount > 0)
@@ -756,7 +777,7 @@ static enum voice_state voice_decode(struct voice_thread_data *td)
         {
             /* If all clips are done and not playing, force pcm playback. */
             if (voice_unplayed_frames() > 0)
-                voice_start_playback();
+                voice_start_playback(true);
             return VOICE_STATE_MESSAGE;
         }
     }

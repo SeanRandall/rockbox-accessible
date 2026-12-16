@@ -1762,7 +1762,7 @@ const struct settings_list settings[] = {
 
 #ifdef HAVE_ESPEAK
     CHOICE_SETTING(0, tts_announce_position, LANG_TALKBOX_ANNOUNCE_POSITION,
-                   TTS_POSITION_EXCEPT_SLIDERS, "tts announce position",
+                   TTS_POSITION_OFF, "tts announce position",
                    "on,interface,files,except-sliders,off", NULL, 5,
                    ID2P(LANG_TALKBOX_POSITION_EVERYWHERE),
                    ID2P(LANG_TALKBOX_POSITION_INTERFACE),

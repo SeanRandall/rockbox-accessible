@@ -7,8 +7,10 @@ DOUBLETALK_LIB := $(BUILDDIR)/lib/libdoubletalk.a
 
 CXX := $(patsubst %gcc,%g++,$(CC))
 DOUBLETALK_FLAGS := $(filter-out -std=% -Wstrict-prototypes -Wmissing-prototypes -Wno-pointer-sign -Wno-override-init,$(GCCOPTS)) \
-    -std=gnu++2a -O3 -DNDEBUG -ffunction-sections -fdata-sections \
+    -std=gnu++2a -O3 -DNDEBUG -DDTALK_RESAMP_HALF=4 \
+    -ffunction-sections -fdata-sections \
     -fno-unwind-tables -fno-asynchronous-unwind-tables \
+    -I$(BUILDDIR) -I$(ROOTDIR)/firmware/export \
     -I$(DOUBLETALK_DIR) -I$(ROOTDIR)/lib/espeak \
     -I$(DOUBLETALK_SOURCE) -I$(DOUBLETALK_SOURCE)/shim \
     -I$(DOUBLETALK_SOURCE)/mame

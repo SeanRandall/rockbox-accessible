@@ -2,6 +2,7 @@
 #include "dtalk.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -14,6 +15,31 @@ dtalk *engine;
 std::vector<unsigned char> rom;
 unsigned long long total_samples;
 
+void init_log(const char *stage)
+{
+    FILE *output = std::fopen(
+        "/mnt/sd_0/.rockbox/doubletalk/init.log", "a");
+    if (output)
+    {
+        std::fprintf(output, "%s\n", stage);
+        std::fclose(output);
+    }
+}
+
+void timing_log(size_t characters, size_t samples, long long milliseconds)
+{
+    FILE *output = std::fopen(
+        "/mnt/sd_0/.rockbox/doubletalk/timing.log", "a");
+    if (output)
+    {
+        std::fprintf(output, "chars=%zu samples=%zu audio_ms=%llu generation_ms=%lld ratio=%.3f\n",
+            characters, samples,
+            (unsigned long long)(samples * 1000ull / 10504ull), milliseconds,
+            samples ? (double(milliseconds) * 10504.0 / (double(samples) * 1000.0)) : 0.0);
+        std::fclose(output);
+    }
+}
+
 const char *const voice_names[] = {
     "Perfect Paul", "Vader", "Big Bob", "Precise Pete", "Ricochet Randy",
     "Biff", "Skip", "Robo Robert", "Goliath", "Alvin"
@@ -22,8 +48,12 @@ const char *const voice_names[] = {
 bool read_rom(const char *parent)
 {
     char path[512];
+    /* Hosted Rockbox presents PIVOT_ROOT as its virtual filesystem root.
+       This backend uses the C library directly, so expand that virtual path
+       before calling fopen rather than looking in the Linux root filesystem. */
     if (!parent || std::snprintf(path, sizeof(path),
-            "%s/doubletalk/doubletalkpc.bin", parent) >= (int)sizeof(path))
+            "/mnt/sd_0%s/doubletalk/doubletalkpc.bin", parent) >=
+            (int)sizeof(path))
         return false;
     FILE *input = std::fopen(path, "rb");
     if (!input)
@@ -122,6 +152,14 @@ int synthesize(const char *text, const char *variant, int rate, int pitch,
     dtalk_say(engine, utterance.c_str());
 
     short samples[1024];
+    const size_t reading_lead_samples = std::strlen(text) <= 80 ?
+        1536 : 5 * 10504;
+    std::vector<short> rendered;
+    rendered.reserve(reading_lead_samples + 1024);
+    auto started = std::chrono::steady_clock::now();
+    long long callback_milliseconds = 0;
+    size_t utterance_samples = 0;
+    bool streaming = false;
     unsigned long long origin = total_samples;
     while (dtalk_active(engine))
     {
@@ -130,6 +168,8 @@ int synthesize(const char *text, const char *variant, int rate, int pitch,
         if (!count)
             continue;
         total_samples += count;
+        utterance_samples += count;
+        rendered.insert(rendered.end(), samples, samples + count);
         dtalk_index_mark reached[16];
         size_t reached_count;
         while (position_callback &&
@@ -149,11 +189,42 @@ int synthesize(const char *text, const char *variant, int rate, int pitch,
                     }
             }
         }
-        if (callback(samples, (int)count, user))
+        /* Short announcements are rendered in full.  Once a long reading
+           reaches five seconds, release that runway and continue streaming
+           behind it. */
+        if (streaming || rendered.size() >= reading_lead_samples)
+        {
+            streaming = true;
+            auto callback_started = std::chrono::steady_clock::now();
+            bool aborted = callback(rendered.data(), (int)rendered.size(), user);
+            callback_milliseconds += std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - callback_started).count();
+            rendered.clear();
+            if (aborted)
+            {
+                dtalk_stop(engine);
+                return RB_ESPEAK_ABORTED;
+            }
+        }
+        else if (callback(NULL, 0, user))
         {
             dtalk_stop(engine);
             return RB_ESPEAK_ABORTED;
         }
+    }
+
+    auto finished = std::chrono::steady_clock::now();
+    long long elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+        finished - started).count();
+    timing_log(std::strlen(text), utterance_samples,
+        std::max<long long>(0, elapsed - callback_milliseconds));
+
+    /* Delivery can now block behind Rockbox's PCM queue without starving it:
+       the emulator has already produced every sample in this utterance. */
+    if (!rendered.empty() && callback(rendered.data(), (int)rendered.size(), user))
+    {
+        dtalk_stop(engine);
+        return RB_ESPEAK_ABORTED;
     }
     return RB_ESPEAK_OK;
 }
@@ -164,11 +235,18 @@ extern "C" {
 
 int rb_espeak_init(const char *data_parent)
 {
+    init_log("init entered");
     if (engine)
         return (int)dtalk_sample_rate(engine);
+    init_log("reading rom");
     if (!read_rom(data_parent))
+    {
+        init_log("rom read failed");
         return RB_ESPEAK_ERROR;
+    }
+    init_log("rom read complete");
     engine = dtalk_create(rom.data(), rom.size());
+    init_log(engine ? "engine created" : "engine creation failed");
     return engine ? (int)dtalk_sample_rate(engine) : RB_ESPEAK_ERROR;
 }
 

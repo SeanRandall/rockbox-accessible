@@ -39,6 +39,7 @@ void voice_play_data(const void *start, size_t size,
 #ifdef HAVE_ESPEAK
 bool voice_play_pcm(const int16_t *samples, size_t count,
                     unsigned int sample_rate, uint32_t generation);
+void voice_start_pcm(void);
 void voice_pause_pcm(bool paused);
 uint32_t voice_pcm_elapsed_ms(void);
 struct voice_pcm_progress {
