@@ -18,10 +18,14 @@
 #include "splash.h"
 #include "debug.h"
 #include "tts.h"
+#include "tts_dictionary.h"
 #include "rb_espeak.h"
 
 #define TTS_QUEUE_COUNT 32
 #define TTS_TEXT_SIZE 1024
+#define TTS_EXPANDED_TEXT_SIZE 2048
+#define TTS_DICTIONARY_FILE ROCKBOX_DIR "/talkbox/pronunciation.tsv"
+#define TTS_DICTIONARY_FILE_SIZE (32 * 1024)
 #define TTS_STRINGS_SIZE (96 * 1024)
 #define TTS_STRING_COUNT (LANG_LAST_INDEX_IN_ARRAY + \
     LANG_LAST_VOICEONLY_INDEX_IN_ARRAY - VOICEONLY_DELIMITER - 1)
@@ -55,6 +59,7 @@ static struct mutex tts_request_mutex;
 struct synthesis_context {
     uint32_t generation;
     const char *text;
+    const size_t *source_offsets;
     bool fast_start;
     bool playback_started;
 };
@@ -72,6 +77,8 @@ static unsigned char voice_strings[TTS_STRINGS_SIZE];
 static uint32_t voice_offsets[TTS_STRING_COUNT];
 static const char *last_error = "";
 static const char *last_warning = "";
+static struct tts_dictionary pronunciation_dictionary;
+static char pronunciation_file[TTS_DICTIONARY_FILE_SIZE];
 
 #if !defined(SIMULATOR) && !defined(HAVE_DOUBLETALK)
 static struct semaphore initialization_done;
@@ -328,6 +335,8 @@ static void receive_position(int character, int milliseconds, void *context)
     }
     if (!request->text[offset])
         return;
+    if (request->source_offsets)
+        offset = request->source_offsets[offset];
     mutex_lock(&tts_mutex);
     if (request->generation == generation && read_mark_count < ARRAYLEN(read_marks) &&
         (!read_mark_count || offset > read_marks[read_mark_count - 1].offset))
@@ -394,6 +403,8 @@ void tts_pause(bool paused)
 static void tts_worker(void)
 {
     char text[TTS_TEXT_SIZE];
+    char expanded[TTS_EXPANDED_TEXT_SIZE];
+    size_t source_offsets[TTS_EXPANDED_TEXT_SIZE];
     char language[sizeof(global_settings.tts_language)];
     char variant[sizeof(global_settings.tts_variant)];
     struct queue_event wakeup;
@@ -430,8 +441,17 @@ static void tts_worker(void)
                 --pending_count;
             }
             uint32_t expected = generation;
+            const char *synthesis_text = text;
+            const size_t *mapping = NULL;
+            if (!character && pronunciation_dictionary.entry_count &&
+                tts_dictionary_apply(&pronunciation_dictionary, text, expanded,
+                    sizeof(expanded), source_offsets, ARRAYLEN(source_offsets)))
+            {
+                synthesis_text = expanded;
+                mapping = source_offsets;
+            }
             struct synthesis_context context = {
-                expected, text, strlen(text) <= 80, false
+                expected, synthesis_text, mapping, strlen(text) <= 80, false
             };
             if (tracked)
                 read_state = TTS_READ_SYNTHESIZING;
@@ -464,7 +484,7 @@ static void tts_worker(void)
                     global_settings.tts_volume, global_settings.tts_range,
                     global_settings.tts_wordgap, receive_audio, &context);
             else if (valid_voice)
-                result = rb_espeak_synth_tracked(text, language, variant,
+                result = rb_espeak_synth_tracked(synthesis_text, language, variant,
                     global_settings.tts_rate, pitch,
                     global_settings.tts_volume, global_settings.tts_range,
                     global_settings.tts_wordgap, global_settings.tts_punctuation,
@@ -499,6 +519,36 @@ static void tts_worker(void)
             yield();
         }
     }
+}
+
+static void load_pronunciation_dictionary(void)
+{
+    tts_dictionary_clear(&pronunciation_dictionary);
+    char path[MAX_PATH];
+#ifdef SIMULATOR
+    int written = snprintf(path, sizeof(path), "%s%s", sim_root_dir,
+                           TTS_DICTIONARY_FILE);
+#else
+    int written = snprintf(path, sizeof(path), "%s", TTS_DICTIONARY_FILE);
+#endif
+    if (written < 0 || written >= (int)sizeof(path))
+        return;
+    int descriptor = open(path, O_RDONLY);
+    if (descriptor < 0)
+        return;
+    off_t length = ffilesize(descriptor);
+    bool valid = length >= 0 && length < (off_t)sizeof(pronunciation_file) &&
+                 read(descriptor, pronunciation_file, length) == length;
+    close(descriptor);
+    if (valid && !tts_dictionary_load(&pronunciation_dictionary,
+                                      pronunciation_file, (size_t)length))
+    {
+        tts_dictionary_clear(&pronunciation_dictionary);
+        DEBUGF("TTS: invalid pronunciation dictionary %s\n", path);
+    }
+    else if (valid)
+        DEBUGF("TTS: loaded %lu pronunciation entries\n",
+               (unsigned long)pronunciation_dictionary.entry_count);
 }
 
 bool tts_init(void)
@@ -559,6 +609,7 @@ bool tts_init(void)
             return false;
         }
         initialized = true;
+        load_pronunciation_dictionary();
     }
     char language[sizeof(global_settings.tts_language)];
     char variant[sizeof(global_settings.tts_variant)];
